@@ -106,10 +106,10 @@ struct LearnMenuView: View {
                   : learned ? "checkmark"
                   : state == .locked ? "lock"
                   : "circle.dashed")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: Metrics.scaled(14), weight: .semibold))
                 .foregroundStyle(learned ? Theme.foam : Theme.bridge)
         }
-        .frame(width: 34, height: 34)
+        .frame(width: Metrics.scaled(34), height: Metrics.scaled(34))
         .accessibilityHidden(true)
     }
 }
@@ -575,11 +575,12 @@ struct HintBanner: View {
                 Spacer()
                 Button(action: onDismiss) {
                     Image(systemName: "xmark")
-                        .font(.system(size: 12, weight: .bold))
+                        .font(.system(size: Metrics.scaled(12), weight: .bold))
                         .foregroundStyle(Theme.inkSoft)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
+                .bareButton()
                 .accessibilityLabel("Dismiss hint")
             }
             Text(hint.text)

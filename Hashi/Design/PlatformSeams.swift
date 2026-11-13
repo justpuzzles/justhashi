@@ -1,9 +1,7 @@
 import SwiftUI
 
-/// Sizes that differ because the screen is a different distance from the eye.
-///
-/// Just Hashi ships iPhone + iPad, but the tvOS seams are kept from its sibling
-/// Kakuro — they cost nothing and encode lessons already paid for.
+/// Sizes that differ because the screen is a different distance from the eye:
+/// iPhone and iPad, the Mac, Apple TV and Vision Pro.
 nonisolated enum Metrics {
     #if os(tvOS)
     static let glyph: CGFloat = 26
@@ -11,6 +9,8 @@ nonisolated enum Metrics {
     static let cellCap: CGFloat = 120
     static let selectionRing: CGFloat = 6
     static let wordmark: [CGFloat] = [120, 96, 76]
+    /// A segmented picker keeps its own width. Stretched across the 1100pt
+    /// column each segment would be 300pt wide.
     static let stretchesSegments = false
     #else
     /// Small symbols: chevrons, close crosses, list badges.
@@ -23,8 +23,21 @@ nonisolated enum Metrics {
     static let selectionRing: CGFloat = 2
     /// Wordmark candidates, largest first, for the `ViewThatFits` lockup.
     static let wordmark: [CGFloat] = [44, 38, 32]
+    /// A segmented picker fills its column, so both end where Play does.
     static let stretchesSegments = true
     #endif
+
+    #if os(tvOS)
+    /// Fixed type sizes (numbers, badges, seals) grow by this on a
+    /// television, which has no Dynamic Type to grow them; read from the
+    /// sofa, a phone's 15pt clock is a smudge.
+    static let typeScale: CGFloat = 1.75
+    #else
+    static let typeScale: CGFloat = 1
+    #endif
+
+    /// A fixed size, grown on a television.
+    static func scaled(_ size: CGFloat) -> CGFloat { size * typeScale }
 
     /// The cursor island grows a little: from across the room a dashed ring
     /// alone does not find the eye.
@@ -36,7 +49,8 @@ nonisolated enum Metrics {
 
     #if os(tvOS)
     static let isTelevision = true
-    static let headerNumber: CGFloat = 34
+    /// Before `typeScale` (`numberFont` applies it): about 35pt on screen.
+    static let headerNumber: CGFloat = 20
     static let largeHeader = true
     #elseif os(visionOS)
     static let isTelevision = false
@@ -50,8 +64,14 @@ nonisolated enum Metrics {
     static let largeHeader = false
     #endif
 
-    /// Minimum comfortable island hit target.
+    /// Minimum comfortable island hit target. Vision Pro's is Apple's 60pt
+    /// for look-and-pinch, and it is the same 60pt the island's hover frame
+    /// draws: a highlight wider than the hit test lit islands a pinch missed.
+    #if os(visionOS)
+    static let islandHitTarget: CGFloat = 60
+    #else
     static let islandHitTarget: CGFloat = 40
+    #endif
 
     /// How wide the board may grow. A phone board fills its width; an iPad has
     /// far more room than the reading column, and a 560pt board marooned in a
@@ -231,6 +251,65 @@ extension View {
         #endif
     }
 }
+
+/// The verb for pressing a control in instructions: nothing is tapped on a
+/// television, and on a Mac you click.
+nonisolated enum InputVerb {
+    #if os(tvOS)
+    static let press = "Press"
+    #elseif os(macOS)
+    static let press = "Click"
+    #else
+    static let press = "Tap"
+    #endif
+}
+
+extension View {
+    /// A button drawn as a bare icon (a banner's close cross). The Mac's
+    /// default style would box it in a grey bezel; elsewhere the system's
+    /// default already draws nothing behind it.
+    @ViewBuilder
+    func bareButton() -> some View {
+        #if os(macOS)
+        buttonStyle(.borderless)
+        #else
+        self
+        #endif
+    }
+
+    /// A list row that only shows text. A television scrolls by moving
+    /// focus, so on tvOS such a row takes focus, or anything below the first
+    /// screen is out of reach. Elsewhere it is the row as it was.
+    @ViewBuilder
+    func readableRow() -> some View {
+        #if os(tvOS)
+        modifier(ReadableRow())
+        #else
+        self
+        #endif
+    }
+}
+
+#if os(tvOS)
+/// A focusable text row that shows it has focus: a bare `focusable()` row
+/// takes focus with no sign of it, and focus is the only cursor there is.
+private struct ReadableRow: ViewModifier {
+    @FocusState private var focused: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .focusable()
+            .focused($focused)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(Theme.ink.opacity(focused ? 0.18 : 0))
+                    .padding(-12)
+            )
+            .scaleEffect(focused ? 1.02 : 1)
+            .animation(Motion.selection, value: focused)
+    }
+}
+#endif
 
 extension ToolbarItemPlacement {
     /// Trailing end of the navigation bar on iOS, the window toolbar's action

@@ -117,10 +117,10 @@ struct WinView: View {
             RoundedRectangle(cornerRadius: 7)
                 .fill(Theme.vermillion)
             Text("橋")
-                .font(.system(size: 26, weight: .bold))
+                .font(.system(size: Metrics.scaled(26), weight: .bold))
                 .foregroundStyle(Theme.island)
         }
-        .frame(width: 44, height: 44)
+        .frame(width: Metrics.scaled(44), height: Metrics.scaled(44))
         .rotationEffect(.degrees(stamped ? -8 : -8))
         .scaleEffect(stamped ? 1 : 2.2)
         .opacity(stamped ? 1 : 0)

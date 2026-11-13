@@ -1,12 +1,14 @@
 import SwiftUI
 
 /// `Theme.numberFont` that follows Dynamic Type. `Font.system(size:)` ignores
-/// the user's text size; `@ScaledMetric` scales it with a text style.
+/// the user's text size; `@ScaledMetric` scales it with a text style. On a
+/// television, which has no Dynamic Type, `Metrics.typeScale` grows it instead
+/// (sizes here are written at phone scale).
 private struct ScaledNumberFont: ViewModifier {
     @ScaledMetric private var size: CGFloat
 
     init(size: CGFloat, relativeTo style: Font.TextStyle) {
-        _size = ScaledMetric(wrappedValue: size, relativeTo: style)
+        _size = ScaledMetric(wrappedValue: Metrics.scaled(size), relativeTo: style)
     }
 
     func body(content: Content) -> some View {
@@ -19,7 +21,7 @@ private struct ScaledSystemFont: ViewModifier {
     let weight: Font.Weight
 
     init(size: CGFloat, weight: Font.Weight, relativeTo style: Font.TextStyle) {
-        _size = ScaledMetric(wrappedValue: size, relativeTo: style)
+        _size = ScaledMetric(wrappedValue: Metrics.scaled(size), relativeTo: style)
         self.weight = weight
     }
 

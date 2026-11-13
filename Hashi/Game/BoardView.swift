@@ -190,8 +190,9 @@ struct BoardView: View {
             .onExitCommand(perform: game.selected == island.id ? { game.selected = nil } : nil)
             #elseif os(visionOS)
             // Eyes target, hands confirm: every island gets the system hover
-            // highlight, and a hit area of at least 60pt around the disc.
-            .frame(minWidth: 60, minHeight: 60)
+            // highlight, and a hit area of at least 60pt around the disc,
+            // the same one `BoardLayout.island(at:)` tests a pinch against.
+            .frame(minWidth: Metrics.islandHitTarget, minHeight: Metrics.islandHitTarget)
             .contentShape(.hoverEffect, Circle())
             .hoverEffect(.highlight)
             #endif
