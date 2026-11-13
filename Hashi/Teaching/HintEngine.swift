@@ -125,7 +125,7 @@ struct HintEngine {
             #if os(tvOS)
             text = "This corridor carries more bridges than the solution allows. Pick up one of its islands and press toward the other until it clears."
             #else
-            text = "This corridor carries more bridges than the solution allows. Tap it until it clears."
+            text = "This corridor carries more bridges than the solution allows. \(InputVerb.press) it until it clears."
             #endif
         }
         return Hint(level: level,
