@@ -117,8 +117,20 @@ final class EntitlementStore {
 
     /// Re-reads ownership from StoreKit. A `nil` answer leaves the cached value
     /// untouched — see `Key.unlocked`.
+    /// Numbers each `refresh()` as it starts.
+    @ObservationIgnored private var refreshesStarted = 0
+
+    /// Calls overlap: the launch refresh, the `Transaction.updates` listener,
+    /// purchase and restore each start one, and the enumeration can take
+    /// seconds. Only the newest refresh started may write: an older one may
+    /// have begun before a purchase, so its `false` is stale. Dropping an
+    /// answer only ever leaves the cached value in place, which is what `nil`
+    /// does too, so it can never downgrade anybody (Just Kakuro 1.2's fix).
     func refresh() async {
-        guard let owned = await source.isOwned(StoreProduct.fullUnlock) else { return }
+        refreshesStarted += 1
+        let ticket = refreshesStarted
+        guard let owned = await source.isOwned(StoreProduct.fullUnlock),
+              ticket == refreshesStarted else { return }
         isUnlocked = owned
         defaults.set(owned, forKey: Key.unlocked)
     }
@@ -142,6 +154,10 @@ final class EntitlementStore {
         do {
             switch try await source.purchase(StoreProduct.fullUnlock) {
             case .purchased:
+                // A verified transaction for this product: unlock now rather
+                // than waiting on an enumeration that may come back unknown.
+                isUnlocked = true
+                defaults.set(true, forKey: Key.unlocked)
                 purchaseState = .idle
                 await refresh()
             case .awaitingApproval:
