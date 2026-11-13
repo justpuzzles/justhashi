@@ -9,7 +9,10 @@ struct SettingsView: View {
         @Bindable var progress = progress
         Form {
             Section {
+                // Only a phone taps back; elsewhere the switch would do nothing.
+                #if os(iOS)
                 Toggle("Haptics", isOn: $progress.settings.hapticsEnabled)
+                #endif
                 Toggle("Show mistakes", isOn: $progress.settings.showErrors)
             } header: {
                 Text("Play").foregroundStyle(Theme.ink)
@@ -22,8 +25,17 @@ struct SettingsView: View {
                     .foregroundStyle(Theme.inkSoft)
             }
             storeSection
+            // A television has no browser to open an App Store link in.
+            #if !os(tvOS)
             siblingsSection
+            #endif
+            aboutSection
         }
+        #if os(macOS)
+        // The Mac's own settings look: labels left, controls right, in
+        // grouped boxes, rather than a column of bare checkboxes.
+        .formStyle(.grouped)
+        #endif
         .navigationTitle("Settings")
         .navigationTitleDisplay(.inline)
         .onChange(of: progress.settings.hapticsEnabled) { _, enabled in
@@ -67,13 +79,39 @@ struct SettingsView: View {
     }
 
     /// The other Just Puzzles games that are on sale. Plain App Store links:
-    /// no tracking, no prompt, nothing that interrupts play.
+    /// no tracking, no prompt, nothing that interrupts play. Off the phone,
+    /// only the siblings already on sale for that platform: a link to an app
+    /// a Mac or Vision Pro cannot install is a dead end.
+    #if os(iOS)
     private static let siblings: [(name: String, blurb: String, appID: String)] = [
         ("Just Kakuro", "Sums in a crossword grid", "6796701026"),
         ("Just Shikaku", "Cut the grid into rectangles", "6801529551"),
         ("Just Nurikabe", "Shade the sea around numbered islands", "6816718565"),
         ("Numeriqo", "Calcudoku, taught step by step", "6749287069"),
     ]
+    #else
+    private static let siblings: [(name: String, blurb: String, appID: String)] = [
+        ("Just Kakuro", "Sums in a crossword grid", "6796701026"),
+    ]
+    #endif
+
+    static let privacyAddress = "kaikunze.de/justhashi/justhashi-privacy.html"
+
+    /// Guideline 5.1.1(i): the privacy policy is reachable inside the app.
+    /// A television cannot open a page, so it shows the address instead.
+    private var aboutSection: some View {
+        Section {
+            #if os(tvOS)
+            LabeledContent("Privacy policy", value: Self.privacyAddress)
+                .readableRow()
+            #else
+            if let url = URL(string: "https://" + Self.privacyAddress) {
+                Link("Privacy policy", destination: url)
+                    .accessibilityHint("Opens the page in your browser")
+            }
+            #endif
+        }
+    }
 
     private var siblingsSection: some View {
         Section {

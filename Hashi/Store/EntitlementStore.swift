@@ -151,7 +151,7 @@ final class EntitlementStore {
             case .unverified:
                 purchaseState = .failed(
                     "That purchase could not be verified with the App Store, so nothing has been unlocked. "
-                    + "If you were charged, tap Restore purchases.")
+                    + "If you were charged, \(InputVerb.press.lowercased()) Restore purchases in Settings.")
             }
         } catch {
             purchaseState = .failed(error.localizedDescription)
@@ -277,9 +277,6 @@ struct StoreKitEntitlementSource: EntitlementSource {
 
     /// Starts the purchase sheet.
     ///
-    /// Just Hashi ships iPhone and iPad only, so the visionOS branch never
-    /// compiles here. It is kept for the same reason `PlatformSeams` keeps its
-    /// tvOS seams: it costs nothing, and the lesson has already been paid for.
     /// visionOS does not have the plain `purchase()` — a purchase there is
     /// confirmed in a specific scene, because a Vision Pro can have several of
     /// an app's windows open at once and the system has to know which one the
