@@ -7,6 +7,12 @@ struct HashiApp: App {
     @State private var mastery: MasteryTracker
     @State private var entitlements: EntitlementStore
     @State private var paywall = PaywallPresenter()
+    #if os(macOS)
+    /// The Settings window's own presenter, so its Unlock button opens the
+    /// paywall on that window rather than on the board's (or on none, when
+    /// the main window is closed).
+    @State private var settingsPaywall = PaywallPresenter()
+    #endif
     /// Today's day key for every screen, kept current across midnight.
     @State private var clock = TodayClock()
     @Environment(\.scenePhase) private var scenePhase
@@ -75,5 +81,19 @@ struct HashiApp: App {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { clock.refresh() }
         }
+
+        #if os(macOS)
+        // ⌘, opens Settings in the Mac's own window. The same stores as the
+        // game's window, so a toggle here reaches the board at once.
+        Settings {
+            SettingsView()
+                .environment(progress)
+                .environment(entitlements)
+                .environment(settingsPaywall)
+                .paywallSheet(settingsPaywall)
+                .tint(Theme.bridge)
+                .frame(width: 480, height: 560)
+        }
+        #endif
     }
 }

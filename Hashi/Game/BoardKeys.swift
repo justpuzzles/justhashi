@@ -88,13 +88,20 @@ extension View {
 private struct BoardKeyMonitor: ViewModifier {
     let handle: (BoardKey) -> Bool
     @State private var monitor: Any?
+    /// The board's own window. The monitor sees every key in the app, so
+    /// without this the paywall sheet's Esc put a held island down instead of
+    /// closing the sheet, and a second window's arrows drove this board.
+    @State private var window: NSWindow?
 
     func body(content: Content) -> some View {
         content
+            .background(WindowReader(window: $window).frame(width: 0, height: 0))
             .onAppear {
                 guard monitor == nil else { return }
                 monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-                    if event.window?.firstResponder is NSTextView { return event }
+                    guard let window, event.window === window, window.attachedSheet == nil,
+                          !(window.firstResponder is NSTextView)
+                    else { return event }
                     let flags = event.modifierFlags.intersection([.command, .control, .option])
                     guard let key = BoardKey.from(keyCode: event.keyCode,
                                                   characters: event.charactersIgnoringModifiers ?? "",
@@ -107,6 +114,22 @@ private struct BoardKeyMonitor: ViewModifier {
                 if let monitor { NSEvent.removeMonitor(monitor) }
                 monitor = nil
             }
+    }
+}
+/// Reports the `NSWindow` a view sits in.
+private struct WindowReader: NSViewRepresentable {
+    @Binding var window: NSWindow?
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async { window = view.window }
+        return view
+    }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        if view.window !== window {
+            DispatchQueue.main.async { window = view.window }
+        }
     }
 }
 #endif

@@ -36,13 +36,8 @@ struct ContentView: View {
         }
         #endif
         // One paywall for the whole app, rooted above the NavigationStack so it
-        // presents identically from Home and from any pushed destination. The
-        // binding is manual because `context` is private(set): the getter reads
-        // it, and the setter only has to handle swipe-to-dismiss.
-        .sheet(item: Binding(get: { paywall.context },
-                             set: { if $0 == nil { paywall.dismiss() } })) { context in
-            PaywallView(context: context)
-        }
+        // presents identically from Home and from any pushed destination.
+        .paywallSheet(paywall)
     }
 
     @ViewBuilder
@@ -71,6 +66,18 @@ struct ContentView: View {
             StatsView()
         case .settings:
             SettingsView()
+        }
+    }
+}
+
+extension View {
+    /// Presents the paywall whenever `presenter` holds a context. The binding
+    /// is manual because `context` is private(set): the getter reads it, and
+    /// the setter only has to handle swipe-to-dismiss.
+    func paywallSheet(_ presenter: PaywallPresenter) -> some View {
+        sheet(item: Binding(get: { presenter.context },
+                            set: { if $0 == nil { presenter.dismiss() } })) { context in
+            PaywallView(context: context)
         }
     }
 }
