@@ -11,7 +11,11 @@ struct ContentView: View {
                     destination(for: route)
                 }
         }
+        // Not on Apple TV: system dialogs there put the focused button on a
+        // white plate, and the night sea-blue on it is too faint to read.
+        #if !os(tvOS)
         .tint(Theme.bridge)
+        #endif
         #if DEBUG
         // `-HashiOpenGame` opens straight onto a small easy board, for
         // screenshots and for platforms where a harness cannot click (the
