@@ -30,6 +30,9 @@ struct GameCommands: Commands {
     @FocusedValue(\.boardActions) private var actions
 
     var body: some Commands {
+        // One sea, one window: a second window would share the one save slot
+        // and the one board in progress.
+        CommandGroup(replacing: .newItem) {}
         CommandGroup(replacing: .undoRedo) {
             Button("Undo Bridge") { actions?.undo() }
                 .keyboardShortcut("z")
