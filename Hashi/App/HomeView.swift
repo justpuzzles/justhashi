@@ -203,14 +203,28 @@ struct HomeView: View {
 
     private var newGameCard: some View {
         VStack(spacing: 14) {
-            Picker("Size", selection: $size) {
-                ForEach(BoardSize.allCases) { Text($0.label).tag($0) }
+            // A Grid, so both rows share one label column and the two
+            // segmented controls start at the same x (Kakuro). iOS drops a
+            // segmented picker's title; the Mac draws it as a leading label,
+            // which staggered the controls, and a television showed none. Each
+            // row has a "Medium" meaning something else, so the labels earn
+            // their space everywhere.
+            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
+                GridRow {
+                    rowLabel("Size")
+                    Picker("Size", selection: $size) {
+                        ForEach(BoardSize.allCases) { Text($0.label).tag($0) }
+                    }
+                    .newGamePicker()
+                }
+                GridRow {
+                    rowLabel("Difficulty")
+                    Picker("Difficulty", selection: $difficulty) {
+                        ForEach(Difficulty.allCases) { Text($0.label).tag($0) }
+                    }
+                    .newGamePicker()
+                }
             }
-            .pickerStyle(.segmented)
-            Picker("Difficulty", selection: $difficulty) {
-                ForEach(Difficulty.allCases) { Text($0.label).tag($0) }
-            }
-            .pickerStyle(.segmented)
             Button {
                 if progress.savedGame(.standard) != nil {
                     confirmingNewGame = true
@@ -231,13 +245,20 @@ struct HomeView: View {
         .background(RoundedRectangle(cornerRadius: 16).fill(Theme.surface))
     }
 
+    private func rowLabel(_ text: String) -> some View {
+        Text(text)
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(Theme.inkSoft)
+            .accessibilityHidden(true)   // the picker already says its name
+    }
+
     private func row(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 14) {
                 Image(systemName: symbol)
                     .scaledFont(17, weight: .medium)
                     .foregroundStyle(Theme.bridge)
-                    .frame(width: 26)
+                    .frame(width: Metrics.scaled(26))
                 Text(title)
                     .font(.body.weight(.medium))
                     .foregroundStyle(Theme.ink)
@@ -251,6 +272,21 @@ struct HomeView: View {
             .background(RoundedRectangle(cornerRadius: 16).fill(Theme.surface))
         }
         .buttonStyle(.hashi)
+    }
+}
+
+private extension View {
+    /// A segmented picker in the new-game grid.
+    func newGamePicker() -> some View {
+        pickerStyle(.segmented)
+            .labelsHidden()
+            // Fill the column so both controls end where Play does: the Mac
+            // sizes a segmented picker to its content.
+            .frame(maxWidth: Metrics.stretchesSegments ? .infinity : nil)
+            // A Grid hands its column all the width going and a segmented
+            // picker takes it, so on tvOS the segments spread to 300pt each.
+            // fixedSize is what stops that; capping maxWidth does not.
+            .fixedSize(horizontal: !Metrics.stretchesSegments, vertical: false)
     }
 }
 
@@ -320,10 +356,10 @@ struct DailyCard: View {
                 RoundedRectangle(cornerRadius: 5)
                     .fill(Theme.vermillion)
                 Text("橋")
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.system(size: Metrics.scaled(16), weight: .bold))
                     .foregroundStyle(Theme.island)
             }
-            .frame(width: 28, height: 28)
+            .frame(width: Metrics.scaled(28), height: Metrics.scaled(28))
             .rotationEffect(.degrees(-8))
         }
     }

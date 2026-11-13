@@ -176,7 +176,7 @@ struct LockedFeaturePanel: View {
     var body: some View {
         VStack(spacing: 14) {
             Image(systemName: "lock")
-                .font(.system(size: 28, weight: .light))
+                .font(.system(size: Metrics.scaled(28), weight: .light))
                 .foregroundStyle(Theme.bridge)
             Text(feature.headline)
                 .font(Theme.heading)
