@@ -75,7 +75,7 @@ struct GameView: View {
                     }
                     .disabled(game.phase != .playing)
                     .accessibilityLabel("Hint")
-                    .help("Hint (⇧⌘H)")
+                    .macHelp("Hint (⇧⌘H)")
                     Button {
                         undo()
                     } label: {
@@ -83,7 +83,7 @@ struct GameView: View {
                     }
                     .disabled(!game.canUndo || game.phase != .playing)
                     .accessibilityLabel("Undo")
-                    .help("Undo the last bridge (⌘Z)")
+                    .macHelp("Undo the last bridge (⌘Z)")
                 }
             }
         }

@@ -143,6 +143,19 @@ enum NavigationTitleDisplay {
 }
 
 extension View {
+    /// A tooltip naming a keyboard shortcut. Only the Mac has those shortcuts
+    /// (`GameCommands`); an iPad with a pointer would show them too.
+    @ViewBuilder
+    func macHelp(_ text: String) -> some View {
+        #if os(macOS)
+        help(text)
+        #else
+        self
+        #endif
+    }
+}
+
+extension View {
     @ViewBuilder
     func navigationTitleDisplay(_ display: NavigationTitleDisplay) -> some View {
         #if os(iOS)
