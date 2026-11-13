@@ -47,3 +47,14 @@ step.
 Mac keyboard play and Vision Pro gaze/pinch were only viewed (no input
 permission from the harness). Apple TV: game, rules lesson, Full Islands
 lesson, a drill and hints played by remote in the simulator.
+
+## 2026-11-13: build 1.2 (8) attached
+
+Platform audit fixes (Mac keys per window and no New Window, Vision 60pt island
+targets, TV type scale and labelled pickers, privacy row in Settings, Haptics
+iOS-only, no app tint on TV, the purchase-refresh ticket from Kakuro 1.2,
+Mac-only shortcut tooltips) built as 1.2 (8), inspected, validated, uploaded,
+VALID and attached on Mac (fefe8bb1), TV (c1dcd761) and Vision (c8972d45).
+Builds 6 and 7 stay unattached. Review notes in ASC gained the privacy row.
+Mac and TV drafts (dbc749c4, 50c6ce71) still READY_FOR_REVIEW; Vision is still
+blocked on the web-only `hasHighMotionLabel`.
