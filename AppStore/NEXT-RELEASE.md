@@ -19,3 +19,13 @@ In the next release, once the app's page exists at justpuzzles.app/hashi/
 
 Local clones have two remotes: `origin` (justpuzzles, code) and `kaikunze`
 (kkai, the old pages). Push code to `origin` only.
+
+# 1.3: iPhone Duo (branch `duo`, draft 2026-11-21)
+
+Version 1.3 (build 9) on iPhone and iPad. Not uploaded.
+Screenshots: `AppStore/screenshots/duo/` (inner 2007×2853, outer 1398×2034).
+
+What's New (draft):
+
+> Made for iPhone Duo. Open it and the sea gets room: the board fills the screen, Undo and Hint move to two big buttons along the bottom edge, and a card counts your bridges. Turned sideways, your best time, streak and next lesson sit in a column beside the board. Fold it and the board stays clear of the fold; close it mid-puzzle and keep going on the outside screen. On iPad, Undo and Hint now sit at the bottom too.
+

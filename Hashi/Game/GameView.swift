@@ -19,6 +19,7 @@ struct GameView: View {
     /// Set when the win card should hand off to the paywall on its way out.
     @State private var pendingPaywall: PaidFeature?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private let hintEngine = HintEngine()
 
@@ -53,6 +54,8 @@ struct GameView: View {
             }
             .padding(.horizontal, 80)
             .padding(.vertical, 40)
+            #elseif os(iOS)
+            playLayout
             #else
             VStack(spacing: 0) {
                 header
@@ -66,24 +69,28 @@ struct GameView: View {
         .swipeBackDisabled()
         #if !os(tvOS)
         .toolbar {
-            ToolbarItem(placement: .primaryTrailing) {
-                HStack(spacing: 2) {
-                    Button {
-                        requestHint()
-                    } label: {
-                        Image(systemName: "lightbulb")
+            // On a regular-width screen (iPad, an iPhone Duo open) Hint and
+            // Undo are tiles on the bottom edge instead, under both thumbs.
+            if !toolsAtBottom {
+                ToolbarItem(placement: .primaryTrailing) {
+                    HStack(spacing: 2) {
+                        Button {
+                            requestHint()
+                        } label: {
+                            Image(systemName: "lightbulb")
+                        }
+                        .disabled(game.phase != .playing)
+                        .accessibilityLabel("Hint")
+                        .macHelp("Hint (⇧⌘H)")
+                        Button {
+                            undo()
+                        } label: {
+                            Image(systemName: "arrow.uturn.backward")
+                        }
+                        .disabled(!game.canUndo || game.phase != .playing)
+                        .accessibilityLabel("Undo")
+                        .macHelp("Undo the last bridge (⌘Z)")
                     }
-                    .disabled(game.phase != .playing)
-                    .accessibilityLabel("Hint")
-                    .macHelp("Hint (⇧⌘H)")
-                    Button {
-                        undo()
-                    } label: {
-                        Image(systemName: "arrow.uturn.backward")
-                    }
-                    .disabled(!game.canUndo || game.phase != .playing)
-                    .accessibilityLabel("Undo")
-                    .macHelp("Undo the last bridge (⌘Z)")
                 }
             }
         }
@@ -97,7 +104,7 @@ struct GameView: View {
         #endif
         #if !os(tvOS)
         .safeAreaInset(edge: .bottom) {
-            if let hint { hintBanner(hint) }
+            if let hint, !toolsAtBottom { hintBanner(hint) }
         }
         #endif
         // The save must be written as the player works: board change, scene
@@ -170,6 +177,91 @@ struct GameView: View {
                 .mediumSheet(expandable: true)
         }
     }
+
+    /// Hint and Undo as tiles under the board (regular width, iOS only).
+    private var toolsAtBottom: Bool {
+        #if os(iOS)
+        horizontalSizeClass == .regular
+        #else
+        false
+        #endif
+    }
+
+    #if os(iOS)
+    /// The play screen by the window's shape, never the device: stacked on a
+    /// phone and in a portrait window, the board leading and a column beside
+    /// it when a regular window is wider than tall (an iPad in landscape, an
+    /// iPhone Duo's inner display turned). One layout for every shape keeps
+    /// the board — and a bridge being dragged — the same view through a
+    /// turn, an open or a fold.
+    private var playLayout: some View {
+        GeometryReader { geo in
+            let wide = toolsAtBottom && geo.size.width > geo.size.height
+            let fold = DuoFold.active(in: geo)
+            DuoGameLayout(sideBySide: wide, fold: fold,
+                          boardCap: toolsAtBottom ? 900 : boardSide,
+                          columnMax: 380, columnMin: 260,
+                          margin: toolsAtBottom ? 32 : 8,
+                          stackMax: toolsAtBottom ? 760 : .infinity) {
+                header.duoRole(.header)
+                playBoard.duoRole(.board)
+                if toolsAtBottom {
+                    Group {
+                        if let hint {
+                            hintBanner(hint)
+                        } else {
+                            BridgeProgressCard(game: game)
+                        }
+                    }
+                    .duoRole(.panel)
+                    // Not at accessibility sizes: the column keeps its room
+                    // for the hint and the tiles.
+                    if (wide || fold != nil) && !typeSize.isAccessibilitySize {
+                        HashiSessionCard(boardSize: boardSize, difficulty: game.difficultyForRecords)
+                            .duoRole(.session)
+                    }
+                    bottomTools.duoRole(.controls)
+                }
+            }
+            .animation(Motion.overlay, value: wide)
+            .animation(Motion.overlay, value: fold)
+        }
+    }
+
+    /// The board without the phone's fixed frame: the layout sizes it.
+    private var playBoard: some View {
+        BoardView(
+            game: game,
+            rippleDistances: rippleDistances,
+            highlightedIslands: Set(hint?.highlightIslands ?? []),
+            highlightedEdges: Set(hint?.highlightEdges ?? []),
+            warningIslands: warningIslands,
+            claimsFocus: true,
+            onTapIsland: { game.tapIsland($0) },
+            onCycleEdge: { cycle($0) }
+        )
+    }
+
+    /// Undo and Hint as two wide tiles on the bottom edge.
+    private var bottomTools: some View {
+        HStack(spacing: 12) {
+            Button { undo() } label: {
+                HashiToolTile(title: "Undo", systemImage: "arrow.uturn.backward")
+            }
+            .buttonStyle(.hashi)
+            .disabled(!game.canUndo || game.phase != .playing)
+            .accessibilityLabel("Undo")
+            Button { requestHint() } label: {
+                HashiToolTile(title: "Hint", systemImage: hint == nil ? "lightbulb" : "lightbulb.fill")
+            }
+            .buttonStyle(.hashi)
+            .disabled(game.phase != .playing)
+            .accessibilityLabel("Hint")
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+    }
+    #endif
 
     private var board: some View {
         BoardView(
