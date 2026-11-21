@@ -58,3 +58,8 @@ VALID and attached on Mac (fefe8bb1), TV (c1dcd761) and Vision (c8972d45).
 Builds 6 and 7 stay unattached. Review notes in ASC gained the privacy row.
 Mac and TV drafts (dbc749c4, 50c6ce71) still READY_FOR_REVIEW; Vision is still
 blocked on the web-only `hasHighMotionLabel`.
+
+## 2026-11-21: Mac and Apple TV submitted
+
+Mac and TV drafts submitted 2026-11-21 (WAITING_FOR_REVIEW).
+Hashi Vision 1.2 is READY_FOR_SALE (seen 2026-11-21). Nurikabe Vision still blocked on hasHighMotionLabel.
