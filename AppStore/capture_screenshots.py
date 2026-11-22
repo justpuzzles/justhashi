@@ -279,9 +279,16 @@ ROOT_REPO = os.path.dirname(ROOT)
 PROJECT = "Hashi.xcodeproj"
 SCHEME = "Hashi"
 DUO_DERIVED = "/tmp/hashi-duo-shots"
+# Display order = file order. "medium-hard" reads "Medium · Hard" ("medium" would
+# read "Medium · Medium": size and difficulty share the word). The large board
+# draws its islands too small on the inner display.
+_DUO_SCENE = ["-HashiScreenshotUnlock", "-HashiSeedRecords", "-HashiOpen", "medium-hard", "-HashiHalfSolved"]
 DUO_SHOTS = [
-    ("portrait", ["-HashiScreenshotUnlock", "-HashiOpen", "medium", "-HashiHalfSolved"], "inner-game.png"),
-    ("close", ["-HashiScreenshotUnlock", "-HashiOpen", "medium", "-HashiHalfSolved"], "outer-game.png"),
+    ("portrait", _DUO_SCENE, "01-inner-light-game.png", "light"),
+    ("landscape", _DUO_SCENE, "02-inner-light-game-landscape.png", "light"),
+    ("close", _DUO_SCENE, "03-outer-light-game.png", "light"),
+    ("portrait", _DUO_SCENE, "04-inner-dark-game.png", "dark"),
+    ("close", _DUO_SCENE, "05-outer-dark-game.png", "dark"),
 ]
 
 
@@ -290,7 +297,7 @@ DUO_SHOTS = [
 #
 #   python3 AppStore/capture_screenshots.py --duo <udid>
 #
-# AppStore/screenshots/duo/inner-*.png 2007x2853, outer-*.png 1398x2034.
+# AppStore/screenshots/duo-upload/NN-{inner,outer}-{light,dark}-*.png, numbered in display order.
 
 def capture_duo(udid):
     sys.path.insert(0, os.path.join(os.path.dirname(ROOT_REPO), "..", "studio", "duo", "tools"))
@@ -299,7 +306,7 @@ def capture_duo(udid):
                     "-configuration", "Debug", "-destination", f"platform=iOS Simulator,id={udid}",
                     "-derivedDataPath", DUO_DERIVED, "build"], check=True, capture_output=True)
     app = os.path.join(DUO_DERIVED, f"Build/Products/Debug-iphonesimulator/{SCHEME}.app")
-    problems = capture(udid, BUNDLE, app, os.path.join(ROOT, "screenshots", "duo"), DUO_SHOTS)
+    problems = capture(udid, BUNDLE, app, os.path.join(ROOT, "screenshots", "duo-upload"), DUO_SHOTS)
     for p in problems:
         print("PROBLEM", p)
     return 1 if problems else 0

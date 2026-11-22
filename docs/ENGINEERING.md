@@ -294,7 +294,7 @@ mastery *display* · the escalating hint ladder · Stats.
   (Device Hub opens no window from the command line); shoot the inner display with
   `simctl io <udid> screenshot --display=LCD-1`, the outer with `--display=LCD`.
 - Screenshots: `python3 AppStore/capture_screenshots.py --duo <udid>` writes
-  `AppStore/screenshots/duo/` (inner 2007×2853, outer 1398×2034) through
+  `AppStore/screenshots/duo-upload/` (numbered in display order; light + dark) through
   `studio/duo/tools/duo_capture.py`.
 - Trap: a project type called `Layout` (Shikaku's spacing tokens) shadows SwiftUI's
   protocol, so the layout conforms to `SwiftUI.Layout` and takes `LayoutSubviews`.
