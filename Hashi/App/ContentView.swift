@@ -3,6 +3,9 @@ import SwiftUI
 struct ContentView: View {
     @Environment(PaywallPresenter.self) private var paywall
     @State private var path: [Route] = []
+    #if DEBUG
+    @Environment(ProgressStore.self) private var progress
+    #endif
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -20,10 +23,20 @@ struct ContentView: View {
         // `-HashiOpenGame` opens straight onto a small easy board, for
         // screenshots and for platforms where a harness cannot click (the
         // Mac without Accessibility access). DEBUG only, string included.
-        // `-HashiOpen medium|learn|lesson|drill` opens other screens the same
+        // `-HashiOpen medium|medium-hard|learn|lesson|drill` opens other screens the same
         // way, for the store screenshots on every platform.
         .onAppear {
             let arguments = ProcessInfo.processInfo.arguments
+            // `-HashiSeedRecords`: a player a week in (a best time on the
+            // medium/hard screenshot board, a six-day daily streak), so the
+            // Duo session card doesn't read "none yet / 0 days".
+            if arguments.contains("-HashiSeedRecords") {
+                _ = progress.recordSolve(size: .medium, difficulty: .hard, time: 287)
+                let today = DayKey(date: Date())
+                for back in stride(from: 6, through: 1, by: -1) {
+                    _ = progress.recordDailyCompleted(day: today.adding(days: -back), time: 241)
+                }
+            }
             guard path.isEmpty else { return }
             if arguments.contains("-HashiOpenGame") {
                 path = [.game(size: .small, difficulty: .easy)]
@@ -31,6 +44,7 @@ struct ContentView: View {
                       arguments.indices.contains(flag + 1) {
                 switch arguments[flag + 1] {
                 case "medium": path = [.game(size: .medium, difficulty: .medium)]
+                case "medium-hard": path = [.game(size: .medium, difficulty: .hard)]
                 case "learn": path = [.learn]
                 case "lesson": path = [.learn, .tutorial(.fullIsland)]
                 case "drill": path = [.practiceMenu, .practice(.onlyNeighbor)]
