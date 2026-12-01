@@ -5,7 +5,7 @@ repo **kkai/justhashi** stays, only to serve the pages the live app and its App
 Store listing point at. Don't delete it: that would take
 kaikunze.de/justhashi/ offline.
 
-In the next release, once the app's page exists at justpuzzles.app/hashi/
+Not done in 1.3 (justpuzzles.app/hashi/privacy/ was 404 on 2026-12-02). In the next release, once the app's page exists at justpuzzles.app/hashi/
 (see "Websites" in the workspace README):
 
 - [ ] ASC version: Support URL and Marketing URL
@@ -20,7 +20,7 @@ In the next release, once the app's page exists at justpuzzles.app/hashi/
 Local clones have two remotes: `origin` (justpuzzles, code) and `kaikunze`
 (kkai, the old pages). Push code to `origin` only.
 
-# 1.3: iPhone Duo (branch `duo`, draft 2026-11-21)
+# 1.3: iPhone Duo (branch `duo`, draft 2026-11-21) — shipped in 1.3 (9), see SUBMISSION-1.3.md
 
 Version 1.3 (build 9) on iPhone and iPad. Not uploaded.
 Screenshots: `AppStore/screenshots/duo-upload/`, numbered in display order (inner light portrait + landscape, outer light, inner dark, outer dark; Medium · Hard, seeded records). Upload: `studio/appstoreconnect/tools/duo_record.py hashi` (see `studio/appstoreconnect/screenshots/DUO-MANIFEST.md`).

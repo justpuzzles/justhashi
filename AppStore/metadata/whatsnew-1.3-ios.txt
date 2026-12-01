@@ -1,0 +1,7 @@
+Trial mode. Not sure about a bridge? Tap the flask and draw your idea: it appears dashed, in its own colour. Follow it until it works or breaks, then keep it or discard it in one tap, and the board goes back to where you began.
+
+"No bridge here" marks. Press and hold an empty corridor to mark it with a cross. Hold again to lift it. Marks are free for everyone.
+
+Made for iPhone Duo. Open it and the board fills the screen, Undo, Hint and Try sit along the bottom edge, and a card counts your bridges. Fold it and the board stays clear of the fold.
+
+iPad keyboards: arrows move between islands, Space picks one up, arrows then draw bridges, Shift and an arrow marks a corridor, ⌘Z undoes and ⇧⌘H asks for a hint.

@@ -23,6 +23,8 @@ iPhone/iPad puzzle game (iOS 18+) teaching Hashiwokakero (Bridges), modeled on G
   - *Vision Pro*: the sea is translucent over the window's glass; every island and `.hashi` button has the system hover highlight and islands a ≥60pt target; window opens wide (1180×860); header type a size up.
   - Icons: `tools/icon/generate_platform_icons.py` (TV layers, Vision layers, Mac rounded tiles) from the iOS drawing. `-HashiOpenGame` (DEBUG) opens a small board, for platforms a harness cannot click.
 
+- **1.3 (branch `release-1.3`, 2026-12-02)**: trial mode (paid; `Engine/TrialSession.swift`, tentative = differs from the trial's base board, undo stops at the trial's start) and "no bridge here" marks (free; `HashiBoardState.marks`, `Move.setMark`, long press / Shift+arrow / VoiceOver, none on Apple TV), the review prompt from Kakuro. Details in `docs/ENGINEERING.md`, runbook `AppStore/SUBMISSION-1.3.md`.
+
 ## Build & test
 
 ```bash
