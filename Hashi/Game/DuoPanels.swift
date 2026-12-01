@@ -28,7 +28,9 @@ struct BridgeProgressCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Theme.surface.opacity(0.7)))
+        // Opaque: through 0.7 the wave lines showed behind the text, and the
+        // audit, which reads pixels, failed it on contrast (measured 6.1:1).
+        .background(RoundedRectangle(cornerRadius: 16).fill(Theme.surface))
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
         .accessibilityElement(children: .combine)
@@ -61,6 +63,9 @@ struct HashiSessionCard: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 2)
+        // A ground of its own, for the same reason as the progress card: text
+        // straight on the waves reads as low contrast to the audit.
+        .background(RoundedRectangle(cornerRadius: 16).fill(Theme.surface))
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.hairline, lineWidth: 1))
         .padding(.horizontal, 16)
         .accessibilityElement(children: .combine)

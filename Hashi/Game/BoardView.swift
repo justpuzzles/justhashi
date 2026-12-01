@@ -32,6 +32,9 @@ struct BoardView: View {
     var focusTarget: Int? = nil
     var onTapIsland: (Int) -> Void
     var onCycleEdge: (Int) -> Void
+    /// ⌘Z and ⇧⌘H from an iPad keyboard; returns whether it acted. Nil
+    /// (lessons) takes none.
+    var onCommand: ((BoardKey) -> Bool)? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -66,14 +69,14 @@ struct BoardView: View {
             .contentShape(Rectangle())
             .gesture(boardGesture(layout))
             #endif
-            #if os(macOS)
+            #if os(macOS) || os(iOS)
             .onContinuousHover { phase in
                 switch phase {
                 case .active(let point): hovered = layout.island(at: point, in: game.puzzle)
                 case .ended: hovered = nil
                 }
             }
-            .macBoardKeys { key in handle(key) }
+            .boardKeys(enabled: isInteractive) { key in handle(key) }
             #endif
         }
         .onAppear {
@@ -232,7 +235,7 @@ struct BoardView: View {
         }
     }
 
-    #if os(macOS)
+    #if os(macOS) || os(iOS)
     /// Arrows move the cursor; Space or Return picks the island up, after
     /// which arrows draw bridges from it; Escape puts it down.
     private func handle(_ key: BoardKey) -> Bool {
@@ -253,6 +256,9 @@ struct BoardView: View {
         case .drop:
             guard game.selected != nil else { return false }
             game.selected = nil
+        // iPhone and iPad only; the Mac's menu bar has these.
+        case .undo, .hint:
+            return onCommand?(key) ?? false
         }
         return true
     }

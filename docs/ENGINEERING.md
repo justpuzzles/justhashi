@@ -305,3 +305,20 @@ mastery *display* · the escalating hint ladder · Stats.
   Compact width (iPhone, the outer display) is unchanged: Hint/Undo in the bar, banner at
   the bottom. Mac and Vision keep their own VStack; TV its sidebar. `HashiSessionCard`:
   best time, daily streak, next lesson.
+
+## Hardware keys on iPhone and iPad (branch `keyboard-ipad`, 2026-11-28)
+
+The Mac has had board keys since the multiplatform work (`BoardKeyMonitor`, an
+`NSEvent` monitor). The iPad had none. `boardKeys(enabled:)` (was
+`macBoardKeys`) now adds a first-responder `BoardKeyCatcherView` on iOS that
+reads `pressesBegan`, maps each key to the Mac key code and goes through the
+same tested `BoardKey.from(keyCode:)`. It re-claims first responder on scene
+activation, window-key and `GCKeyboardDidConnect`, stands down under a sheet,
+and only an interactive board holds it (`enabled`). The cursor, its ring and
+the pointer hover ring are compiled for iOS too. ⌘Z and ⇧⌘H, which the
+Mac's menu bar owns, come to the board on iOS as `BoardKey.undo` and
+`.hint`; the game screen decides what they do (`onCommand`).
+SwiftUI focus (`.focusable()` + `.onKeyPress`) is not an option: Just Kakuro's
+iPad dropped every key with it, and no simulator showed it. Tests:
+`iPadKeyboardTests` (mapping), `KeyboardUITests` (keys and ⌘Z in a running
+app; XCUITest on iOS cannot send Escape or Backspace). Check on a real iPad.

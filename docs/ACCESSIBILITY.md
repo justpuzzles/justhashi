@@ -75,3 +75,24 @@ These become claimable once this branch ships:
 - Dark Interface
 - Differentiate Without Color Alone
 - Reduced Motion
+
+## iPad audit pass (2026-11-28, branch `keyboard-ipad`)
+
+The audits had only been run on an iPhone. On an iPad (iOS 18.5, light and
+dark) four failed, all on the same code as `duo`:
+
+- **Home: "Size"/"Difficulty" were hidden from VoiceOver** (iPhone: "potentially
+  inaccessible text"). The segmented pickers drop their own titles on iOS, so
+  the visible word is the only thing naming the row. Now readable.
+- **Duo progress card ("Drag from an island…")** sat on 0.7 `surface`, so the
+  wave lines showed through and the audit failed it (measured 6.1:1). The card
+  and the session card beside it are now opaque.
+- **"JUST" over the wordmark** failed at a measured 15:1: semibold small caps
+  tracked wider than the letters. Now bold, tracking 0.1 of the size (was 0.18).
+- **Board header "Small · Easy"** failed at regular weight (6:1 light). Now
+  semibold `inkSoft`, which passes in light. In dark mode the audit fails it at
+  any weight or colour, in ink at 14:1 and with the waves cleared from behind
+  it, so that one label's contrast report is accepted (5.2:1 dark, measured).
+- Contrast reports on elements that run past the screen's edge are accepted:
+  the audit judges pixels that are not on screen (Settings' Privacy policy row
+  on an iPhone 16 Pro, 10:1 on screen).
