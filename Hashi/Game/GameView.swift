@@ -238,7 +238,8 @@ struct GameView: View {
             warningIslands: warningIslands,
             claimsFocus: true,
             onTapIsland: { game.tapIsland($0) },
-            onCycleEdge: { cycle($0) }
+            onCycleEdge: { cycle($0) },
+            onCommand: { keyCommand($0) }
         )
     }
 
@@ -272,7 +273,8 @@ struct GameView: View {
             warningIslands: warningIslands,
             claimsFocus: true,
             onTapIsland: { game.tapIsland($0) },
-            onCycleEdge: { cycle($0) }
+            onCycleEdge: { cycle($0) },
+            onCommand: { keyCommand($0) }
         )
         #if os(tvOS)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -369,7 +371,10 @@ struct GameView: View {
             // Size first, then difficulty — the same order the Daily card and
             // Stats use. Difficulty is the *requested* band, matching records.
             Text("\(boardSize.label) · \(game.difficultyForRecords.label)")
-                .font(Metrics.largeHeader ? .title3.weight(.medium) : .footnote)
+                .font(Metrics.largeHeader ? .title3.weight(.medium) : .footnote.weight(.semibold))
+                // Semibold: at regular weight the footnote failed the iPad
+                // audit in light mode at a measured 6:1. Dark mode still fails
+                // it at any weight or colour (see AccessibilityAuditTests).
                 .foregroundStyle(Theme.inkSoft)
         }
         .padding(.horizontal, 20)
@@ -397,6 +402,22 @@ struct GameView: View {
     private func undo() {
         game.undo()
         persist()
+    }
+
+    /// ⌘Z and ⇧⌘H from an iPad keyboard, under the same conditions as the
+    /// buttons (and the Mac's menu items).
+    private func keyCommand(_ key: BoardKey) -> Bool {
+        guard game.phase == .playing else { return false }
+        switch key {
+        case .undo:
+            guard game.canUndo else { return false }
+            undo()
+        case .hint:
+            requestHint()
+        default:
+            return false
+        }
+        return true
     }
 
     private func cycle(_ edge: Int) {

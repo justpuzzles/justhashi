@@ -130,19 +130,25 @@ struct HomeView: View {
     private var wordmark: some View {
         ViewThatFits {
             ForEach(Metrics.wordmark, id: \.self) { size in
+                // One element per candidate, not around the ViewThatFits: there
+                // the lockup's "JUST" still reached the audit as its own
+                // element, which then failed contrast on the iPad at 15:1.
                 wordmarkLockup(size: size)
+                    .accessibilityElement()
+                    .accessibilityLabel("Just Hashi")
+                    .accessibilityAddTraits(.isHeader)
             }
         }
-        .accessibilityElement()
-        .accessibilityLabel("Just Hashi")
-        .accessibilityAddTraits(.isHeader)
     }
 
     private func wordmarkLockup(size: CGFloat) -> some View {
         VStack(spacing: size * 0.14) {
             Text("JUST")
-                .font(.system(size: size * 0.32, weight: .semibold, design: .rounded))
-                .kerning(size * 0.18)
+                // Semibold at 0.18 tracking read as a pale smear to the iPad
+                // audit (contrast failed at a measured 15:1): the letters were
+                // further apart than they were wide. Bold, tracked a little less.
+                .font(.system(size: size * 0.32, weight: .bold, design: .rounded))
+                .kerning(size * 0.1)
                 // Ink, not inkSoft: small caps over the moving sea failed 4.5:1.
                 .foregroundStyle(Theme.ink)
             Text("Hashi")
@@ -249,7 +255,10 @@ struct HomeView: View {
         Text(text)
             .font(.subheadline.weight(.medium))
             .foregroundStyle(Theme.inkSoft)
-            .accessibilityHidden(true)   // the picker already says its name
+            // Not hidden. On iOS the segmented picker drops its title, so
+            // VoiceOver read "Small, Medium, Large" with nothing saying which
+            // row it was, and the audit flagged the visible word as text it
+            // could not reach ("Potentially inaccessible text", iPhone).
     }
 
     private func row(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
