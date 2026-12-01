@@ -1,11 +1,24 @@
 import Foundation
 
-/// The player's bridges, one count (0/1/2) per edge id.
+/// The player's bridges, one count (0/1/2) per edge id, and the corridors
+/// they have marked "no bridge here".
 nonisolated struct HashiBoardState: Codable, Sendable, Equatable {
     var bridges: [Int]
+    /// Edge ids the player marked as empty (1.3). Notation only: no rule
+    /// reads it, a bridge drawn there clears it, and the solver ignores it.
+    var marks: Set<Int> = []
+
+    private enum CodingKeys: String, CodingKey { case bridges, marks }
 
     init(edgeCount: Int) {
         bridges = Array(repeating: 0, count: edgeCount)
+    }
+
+    /// Saves from 1.2 and earlier have no `marks`.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        bridges = try c.decode([Int].self, forKey: .bridges)
+        marks = try c.decodeIfPresent(Set<Int>.self, forKey: .marks) ?? []
     }
 
     func bridgeCount(at island: Int, puzzle: HashiPuzzle) -> Int {
@@ -67,6 +80,8 @@ nonisolated struct HashiBoardState: Codable, Sendable, Equatable {
 nonisolated indirect enum Move: Codable, Sendable, Equatable {
     case setBridge(edge: Int, old: Int, new: Int)
     case batch([Move])
+    /// A "no bridge here" mark put down (`new == true`) or lifted (1.3).
+    case setMark(edge: Int, old: Bool, new: Bool)
 
     @discardableResult
     func apply(to board: inout HashiBoardState) -> Move {
@@ -74,6 +89,9 @@ nonisolated indirect enum Move: Codable, Sendable, Equatable {
         case let .setBridge(edge, old, new):
             board.bridges[edge] = new
             return .setBridge(edge: edge, old: new, new: old)
+        case let .setMark(edge, old, new):
+            if new { board.marks.insert(edge) } else { board.marks.remove(edge) }
+            return .setMark(edge: edge, old: new, new: old)
         case let .batch(moves):
             let inverses = moves.map { $0.apply(to: &board) }
             return .batch(inverses.reversed())
@@ -86,6 +104,8 @@ nonisolated indirect enum Move: Codable, Sendable, Equatable {
             .setBridge(edge: edge, old: new, new: old)
         case let .batch(moves):
             .batch(moves.reversed().map(\.inverse))
+        case let .setMark(edge, old, new):
+            .setMark(edge: edge, old: new, new: old)
         }
     }
 }

@@ -32,6 +32,10 @@ struct BoardView: View {
     var focusTarget: Int? = nil
     var onTapIsland: (Int) -> Void
     var onCycleEdge: (Int) -> Void
+    /// Puts down or lifts a "no bridge here" mark (1.3): a long press on a
+    /// corridor, Shift+arrow from a picked-up island, or a VoiceOver action.
+    /// Nil (lessons) offers none.
+    var onMarkEdge: ((Int) -> Void)? = nil
     /// ⌘Z and ⇧⌘H from an iPad keyboard; returns whether it acted. Nil
     /// (lessons) takes none.
     var onCommand: ((BoardKey) -> Bool)? = nil
@@ -39,6 +43,8 @@ struct BoardView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var dragOrigin: Int?
+    /// When the current press began, to tell a long press from a tap.
+    @State private var pressStart: Date?
     @State private var ghostEdge: Int?
     @State private var rejectedIsland: Int?
     @State private var entranceDone = false
@@ -118,28 +124,53 @@ struct BoardView: View {
                 context.stroke(path, with: .color(Theme.bridgeWash),
                                style: StrokeStyle(lineWidth: layout.pitch * 0.42, lineCap: .round))
             }
-            // Placed bridges.
+            // Placed bridges. Those drawn inside a trial are ochre and dashed.
+            let tentative = game.tentativeEdges
             for edge in game.puzzle.edges {
                 let count = game.board.bridges[edge.id]
                 guard count > 0 else { continue }
                 let fading = ghostEdge == edge.id && count == 2   // next cycle clears
+                let trying = tentative.contains(edge.id)
                 drawBridge(edge, count: count, layout: layout, context: context,
-                           color: Theme.bridge, opacity: fading ? 0.35 : 1)
+                           color: trying ? Theme.trial : Theme.bridge, opacity: fading ? 0.35 : 1,
+                           dashed: trying)
+            }
+            // "No bridge here" marks: a small cross in the empty corridor.
+            let tentativeMarks = game.tentativeMarks
+            for edgeID in game.board.marks where game.board.bridges[edgeID] == 0 {
+                drawMark(game.puzzle.edges[edgeID], layout: layout, context: context,
+                         color: tentativeMarks.contains(edgeID) ? Theme.trial : Theme.inkSoft)
             }
             // Ghost preview of the drag result.
             if let ghostEdge, game.board.bridges[ghostEdge] < 2 {
                 let edge = game.puzzle.edges[ghostEdge]
                 let next = game.board.bridges[ghostEdge] + 1
                 drawBridge(edge, count: next, layout: layout, context: context,
-                           color: Theme.bridgeGhost, opacity: 1)
+                           color: game.isTrying ? Theme.trial.opacity(0.4) : Theme.bridgeGhost,
+                           opacity: 1)
             }
         }
         .allowsHitTesting(false)
         .animation(Motion.selection, value: game.selected)
     }
 
+    private func drawMark(_ edge: Edge, layout: BoardLayout, context: GraphicsContext,
+                          color: Color) {
+        let (a, b) = layout.rimPoints(for: edge, in: game.puzzle)
+        let mid = CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
+        let arm = max(4, layout.pitch * 0.12)
+        var path = Path()
+        path.move(to: CGPoint(x: mid.x - arm, y: mid.y - arm))
+        path.addLine(to: CGPoint(x: mid.x + arm, y: mid.y + arm))
+        path.move(to: CGPoint(x: mid.x - arm, y: mid.y + arm))
+        path.addLine(to: CGPoint(x: mid.x + arm, y: mid.y - arm))
+        context.stroke(path, with: .color(color),
+                       style: StrokeStyle(lineWidth: max(2, layout.pitch * 0.045), lineCap: .round))
+    }
+
     private func drawBridge(_ edge: Edge, count: Int, layout: BoardLayout,
-                            context: GraphicsContext, color: Color, opacity: Double) {
+                            context: GraphicsContext, color: Color, opacity: Double,
+                            dashed: Bool = false) {
         let (a, b) = layout.rimPoints(for: edge, in: game.puzzle)
         let width = max(2.5, layout.pitch * 0.055)
         let separation = max(3.0, layout.pitch * 0.085)
@@ -150,8 +181,10 @@ struct BoardView: View {
             var path = Path()
             path.move(to: CGPoint(x: a.x + normal.x * offset, y: a.y + normal.y * offset))
             path.addLine(to: CGPoint(x: b.x + normal.x * offset, y: b.y + normal.y * offset))
+            let dash: [CGFloat] = dashed ? [width * 2.6, width * 1.8] : []
             context.stroke(path, with: .color(color.opacity(opacity)),
-                           style: StrokeStyle(lineWidth: width, lineCap: .round))
+                           style: StrokeStyle(lineWidth: width, lineCap: dashed ? .butt : .round,
+                                              dash: dash))
         }
     }
 
@@ -171,6 +204,12 @@ struct BoardView: View {
                 rippleHop: rippleDistances?[island.id],
                 entranceDelay: entranceDelay(island, layout: layout),
                 entranceDone: entranceDone,
+                onAssistiveMark: onMarkEdge.map { mark in
+                    { edge in
+                        mark(edge)
+                        BoardSpeech.announce(game.isMarked(edge) ? "Marked: no bridge here" : "Mark removed")
+                    }
+                },
                 onAssistiveEdge: { edge in
                     // Through `onCycleEdge`, so a lesson can still refuse it;
                     // the announcement reads the board afterwards.
@@ -241,6 +280,11 @@ struct BoardView: View {
     private func handle(_ key: BoardKey) -> Bool {
         guard game.phase == .playing else { return false }
         switch key {
+        case .mark(let direction):
+            guard let picked = game.selected, let onMarkEdge,
+                  let edge = game.puzzle.edge(from: picked, direction: direction),
+                  game.board.bridges[edge] == 0 else { return false }
+            onMarkEdge(edge)
         case .arrow(let direction):
             if let picked = game.selected {
                 draw(from: picked, toward: direction)
@@ -281,6 +325,7 @@ struct BoardView: View {
     private func boardGesture(_ layout: BoardLayout) -> some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
+                if pressStart == nil { pressStart = .now }
                 if dragOrigin == nil {
                     dragOrigin = layout.island(at: value.startLocation, in: game.puzzle)
                 }
@@ -307,9 +352,11 @@ struct BoardView: View {
                 ghostEdge = target
             }
             .onEnded { value in
+                let held = pressStart.map { Date.now.timeIntervalSince($0) } ?? 0
                 defer {
                     dragOrigin = nil
                     ghostEdge = nil
+                    pressStart = nil
                 }
                 let dx = value.translation.width
                 let dy = value.translation.height
@@ -327,6 +374,11 @@ struct BoardView: View {
                 if let island = layout.island(at: value.location, in: game.puzzle) {
                     onTapIsland(island)
                 } else if let edge = layout.edge(at: value.location, in: game.puzzle) {
+                    // A long press on an empty corridor marks it "no bridge".
+                    if held >= Self.markPress, let onMarkEdge, game.board.bridges[edge] == 0 {
+                        onMarkEdge(edge)
+                        return
+                    }
                     if game.board.bridges[edge] == 0
                         && game.board.isBlocked(edge: edge, puzzle: game.puzzle) {
                         reject(game.puzzle.edges[edge].a)
@@ -339,6 +391,8 @@ struct BoardView: View {
             }
     }
 
+    /// How long a press on a corridor must last to mark it.
+    static let markPress: TimeInterval = 0.45
     #endif
 
     private func reject(_ island: Int) {
@@ -364,6 +418,7 @@ private struct IslandView: View {
     let rippleHop: Int?
     let entranceDelay: TimeInterval
     let entranceDone: Bool
+    var onAssistiveMark: ((Int) -> Void)? = nil
     var onAssistiveEdge: (Int) -> Void = { _ in }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -447,6 +502,10 @@ private struct IslandView: View {
                 if let name = BoardSpeech.actionName(edge: game.puzzle.edges[edge], from: island, game: game) {
                     Button(name) { onAssistiveEdge(edge) }
                 }
+                if let onAssistiveMark,
+                   let name = BoardSpeech.markActionName(edge: game.puzzle.edges[edge], from: island, game: game) {
+                    Button(name) { onAssistiveMark(edge) }
+                }
             }
         }
     }
@@ -462,7 +521,8 @@ private struct IslandView: View {
         let neighbours = game.puzzle.edgesAt[island.id].map { edge -> String in
             let other = game.puzzle.islands[game.puzzle.edges[edge].other(island.id)]
             let n = game.board.bridges[edge]
-            let link = n == 0 ? "no bridge" : n == 1 ? "1 bridge" : "2 bridges"
+            let link = n == 0 ? (game.isMarked(edge) ? "marked no bridge" : "no bridge")
+                : n == 1 ? "1 bridge" : "2 bridges"
             return "\(link) to the \(other.clue) \(BoardSpeech.side(of: other, from: island))"
         }
         if !neighbours.isEmpty { value += "; " + neighbours.joined(separator: ", ") }

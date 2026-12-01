@@ -32,6 +32,10 @@ final class HashiGame {
 
     private var lastTick: Date?
 
+    /// An open trial (1.3): bridges drawn since it began are tentative.
+    private(set) var trial: TrialSession<HashiBoardState>?
+    var isTrying: Bool { trial != nil }
+
     /// The difficulty the player asked for, which is not always the one they
     /// got: `generate` returns the nearest band when its candidate budget runs
     /// out. Stats key on this so a best time lands in the column the player
@@ -53,7 +57,11 @@ final class HashiGame {
 
     // MARK: - Input
 
-    var canUndo: Bool { !undoStack.isEmpty }
+    /// Inside a trial, only the trial's own moves can be undone.
+    var canUndo: Bool {
+        guard let trial else { return !undoStack.isEmpty }
+        return trial.canUndo(stackDepth: undoStack.count)
+    }
     /// Whether the player has done anything on this board. A pristine board
     /// is not worth a save slot; see `GameView.persist`.
     var hasMoves: Bool { !undoStack.isEmpty }
@@ -76,7 +84,7 @@ final class HashiGame {
             return .blocked
         }
         let next = (current + 1) % 3
-        perform(.setBridge(edge: edge, old: current, new: next))
+        perform(bridgeMove(edge: edge, to: next))
         checkWin()
         switch next {
         case 1: return .drewSingle
@@ -96,8 +104,55 @@ final class HashiGame {
     }
 
     func undo() {
-        guard phase == .playing, let inverse = undoStack.popLast() else { return }
+        guard phase == .playing, canUndo, let inverse = undoStack.popLast() else { return }
         inverse.apply(to: &board)
+    }
+
+    // MARK: - Marks and trials (1.3)
+
+    /// Puts a "no bridge here" mark on an empty corridor, or lifts one.
+    /// Refused (false) on a corridor that holds a bridge.
+    @discardableResult
+    func toggleMark(edge: Int) -> Bool {
+        guard phase == .playing, board.bridges[edge] == 0 else { return false }
+        let marked = board.marks.contains(edge)
+        perform(.setMark(edge: edge, old: marked, new: !marked))
+        return true
+    }
+
+    func isMarked(_ edge: Int) -> Bool { board.marks.contains(edge) }
+
+    /// Starts a trial from the board as it stands.
+    func beginTrial() {
+        guard phase == .playing, trial == nil else { return }
+        trial = TrialSession(base: board, undoDepth: undoStack.count)
+    }
+
+    /// Keeps everything drawn in the trial; the moves stay undoable.
+    func keepTrial() {
+        trial = nil
+    }
+
+    /// Puts the board back as it was when the trial began.
+    func discardTrial() {
+        guard let trial else { return }
+        boardBeforeLastMove = board
+        board = trial.base
+        undoStack.removeLast(max(0, undoStack.count - trial.undoDepth))
+        self.trial = nil
+    }
+
+    /// Corridors drawn inside the open trial (empty when there is none).
+    var tentativeEdges: Set<Int> { trial?.tentativeEdges(in: board) ?? [] }
+    var tentativeMarks: Set<Int> { trial?.tentativeMarks(in: board) ?? [] }
+
+    /// A bridge change, lifting the corridor's mark in the same step: a
+    /// bridge drawn (or a hint applied) where the player wrote "none"
+    /// overrules the note.
+    private func bridgeMove(edge: Int, to new: Int) -> Move {
+        let set = Move.setBridge(edge: edge, old: board.bridges[edge], new: new)
+        guard new > 0, board.marks.contains(edge) else { return set }
+        return .batch([.setMark(edge: edge, old: true, new: false), set])
     }
 
     // MARK: - Queries for the UI
@@ -173,9 +228,7 @@ final class HashiGame {
         guard phase == .playing else { return }
         var moves: [Move] = []
         for change in application.boundChanges where Int(change.newMin) > board.bridges[change.edge] {
-            moves.append(.setBridge(edge: change.edge,
-                                    old: board.bridges[change.edge],
-                                    new: Int(change.newMin)))
+            moves.append(bridgeMove(edge: change.edge, to: Int(change.newMin)))
         }
         guard !moves.isEmpty else { return }
         perform(moves.count == 1 ? moves[0] : .batch(moves))
@@ -226,6 +279,7 @@ final class HashiGame {
             switch move {
             case let .setBridge(edge, _, _): edge
             case let .batch(moves): moves.compactMap(firstEdge).first
+            case let .setMark(edge, _, _): edge
             }
         }
         guard let edge = firstEdge(of: last) else { return nil }
@@ -259,6 +313,8 @@ final class HashiGame {
         let elapsed: TimeInterval
         var requestedDifficulty: Difficulty?
         var dailyKey: DayKey?
+        /// An open trial survives a relaunch (1.3; absent in older saves).
+        var trial: TrialSession<HashiBoardState>?
 
         var slot: GameSlot { GameSlot(dailyKey: dailyKey) }
     }
@@ -266,7 +322,7 @@ final class HashiGame {
     var snapshot: Snapshot {
         Snapshot(generated: generated, board: board, undoStack: undoStack,
                  elapsed: elapsed, requestedDifficulty: requestedDifficulty,
-                 dailyKey: dailyKey)
+                 dailyKey: dailyKey, trial: trial)
     }
 
     convenience init(snapshot: Snapshot) {
@@ -276,6 +332,10 @@ final class HashiGame {
         board = snapshot.board
         undoStack = snapshot.undoStack
         elapsed = snapshot.elapsed
+        // A trial deeper than the stack it came with is a corrupt save.
+        if let trial = snapshot.trial, trial.undoDepth <= undoStack.count {
+            self.trial = trial
+        }
     }
 
     // MARK: - Private
@@ -288,6 +348,8 @@ final class HashiGame {
 
     private func checkWin() {
         if board.isSolved(for: puzzle) {
+            // A trial that solves the puzzle was right: it is kept.
+            trial = nil
             phase = .won
             lastTick = nil
             selected = nil

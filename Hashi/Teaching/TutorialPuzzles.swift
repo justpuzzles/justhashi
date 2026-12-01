@@ -46,6 +46,18 @@ nonisolated enum TutorialPuzzles {
         "A corridor can carry a second bridge. Drag the same way again to make it a double."
     #endif
 
+    /// How to mark a corridor "no bridge here" (1.3). Apple TV has no marks:
+    /// the remote's buttons are all spoken for.
+    #if os(tvOS)
+    private static let markText: String? = nil
+    #elseif os(macOS)
+    private static let markText: String? =
+        "When you know a corridor stays empty, hold the mouse down on it to mark it with a cross, or press Shift and an arrow from a picked-up island. The cross is only a note for you."
+    #else
+    private static let markText: String? =
+        "When you know a corridor stays empty, press and hold it to mark it with a cross. The cross is only a note for you; hold again to lift it."
+    #endif
+
     /// ```
     /// 2 . 4 . 1
     ///     |
@@ -81,6 +93,7 @@ nonisolated enum TutorialPuzzles {
                                edge: edge(p, 1, 2), count: 1),
                 .requireBridge("One more: link the 4 down to the last island.",
                                edge: edge(p, 1, 3), count: 1),
+            ] + (markText.map { [.say($0)] } ?? []) + [
                 .say("Two more rules and you know the game. Bridges may never cross each other, and the app will not draw one that would."),
                 .celebrate("And every island has to end up in the same connected network, with no group left on its own. That is the whole game. Now to solve it properly."),
             ]

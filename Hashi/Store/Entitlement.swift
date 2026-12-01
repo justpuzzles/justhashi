@@ -8,6 +8,7 @@ nonisolated enum PaidFeature: String, CaseIterable, Sendable, Identifiable {
     case largeBoards
     case stats
     case dailyArchive
+    case trialMode
 
     var id: String { rawValue }
 
@@ -19,6 +20,7 @@ nonisolated enum PaidFeature: String, CaseIterable, Sendable, Identifiable {
         case .largeBoards: "Large boards"
         case .stats: "Your progress"
         case .dailyArchive: "Past dailies"
+        case .trialMode: "Try an idea"
         }
     }
 
@@ -36,6 +38,8 @@ nonisolated enum PaidFeature: String, CaseIterable, Sendable, Identifiable {
             "Best times, solve counts and your mastery path across all eight techniques."
         case .dailyArchive:
             "Every Daily you missed, back to launch day. Late solves keep their time and leave your streak alone. Today's Daily stays free."
+        case .trialMode:
+            "Draw a guess in its own colour, follow it as far as it goes, then keep it or wash it away in one tap. Marking a corridor \"no bridge here\" stays free."
         }
     }
 }
@@ -70,6 +74,12 @@ nonisolated enum FeatureGate {
 
     static func isAvailable(_ feature: PaidFeature, unlocked: Bool) -> Bool {
         unlocked
+    }
+
+    /// Trial mode is part of the unlock. "No bridge here" marks are not:
+    /// they are notation, the pencil every paper solver has.
+    static func isTrialAvailable(unlocked: Bool) -> Bool {
+        isAvailable(.trialMode, unlocked: unlocked)
     }
 
     // MARK: - The Daily exemption

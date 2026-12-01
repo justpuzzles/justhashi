@@ -50,6 +50,12 @@ enum Haptics {
         soft.impactOccurred(intensity: 0.9)
     }
 
+    /// A mark put down, a trial begun: a tick, lighter than a bridge.
+    static func selection() {
+        guard enabled else { return }
+        rigid.impactOccurred(intensity: 0.35)
+    }
+
     /// Blocked move / overfill.
     static func error() {
         guard enabled else { return }
@@ -75,6 +81,7 @@ enum Haptics {
     static func bridgeDouble() {}
     static func clear() {}
     static func islandComplete() {}
+    static func selection() {}
     static func error() {}
     static func ripple() {}
     static func win() {}

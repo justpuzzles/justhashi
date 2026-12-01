@@ -8,6 +8,11 @@ struct BoardActions: Equatable {
     var undo: () -> Void
     var canHint: Bool
     var hint: () -> Void
+    var isTrying = false
+    var canTry = false
+    var beginTrial: () -> Void = {}
+    var keepTrial: () -> Void = {}
+    var discardTrial: () -> Void = {}
 
     /// By the flags alone. The closures are new on every redraw, and a
     /// focused value that never compares equal is republished on every
@@ -15,6 +20,7 @@ struct BoardActions: Equatable {
     /// waiting for it).
     static func == (a: BoardActions, b: BoardActions) -> Bool {
         a.canUndo == b.canUndo && a.canHint == b.canHint
+            && a.isTrying == b.isTrying && a.canTry == b.canTry
     }
 }
 
@@ -42,6 +48,16 @@ struct GameCommands: Commands {
             Button("Hint") { actions?.hint() }
                 .keyboardShortcut("h", modifiers: [.command, .shift])
                 .disabled(!(actions?.canHint ?? false))
+            Divider()
+            Button("Try an Idea") { actions?.beginTrial() }
+                .keyboardShortcut("t")
+                .disabled(!(actions?.canTry ?? false) || (actions?.isTrying ?? true))
+            Button("Keep the Idea") { actions?.keepTrial() }
+                .keyboardShortcut(.return, modifiers: .command)
+                .disabled(!(actions?.isTrying ?? false))
+            Button("Discard the Idea") { actions?.discardTrial() }
+                .keyboardShortcut(.delete, modifiers: .command)
+                .disabled(!(actions?.isTrying ?? false))
         }
     }
 }

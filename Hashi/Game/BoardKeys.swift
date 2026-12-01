@@ -14,14 +14,19 @@ nonisolated enum BoardKey: Equatable, Sendable {
     /// ⌘Z and ⇧⌘H on iPhone and iPad (the Mac's menu bar owns them there).
     case undo
     case hint
+    /// Shift+arrow (1.3): mark the corridor from the picked-up island
+    /// "no bridge here", or lift the mark.
+    case mark(Direction)
 
-    static func from(keyCode: UInt16, characters: String, hasModifier: Bool) -> BoardKey? {
+    static func from(keyCode: UInt16, characters: String, hasModifier: Bool,
+                     shift: Bool = false) -> BoardKey? {
         guard !hasModifier else { return nil }   // menu shortcuts pass through
+        let arrow: (Direction) -> BoardKey = { shift ? .mark($0) : .arrow($0) }
         switch keyCode {
-        case 126: return .arrow(.up)
-        case 125: return .arrow(.down)
-        case 123: return .arrow(.left)
-        case 124: return .arrow(.right)
+        case 126: return arrow(.up)
+        case 125: return arrow(.down)
+        case 123: return arrow(.left)
+        case 124: return arrow(.right)
         case 49, 36, 76: return .pick            // space, return, keypad enter
         case 53: return .drop                    // escape
         default: return nil
@@ -98,7 +103,8 @@ private struct BoardKeyMonitor: ViewModifier {
                     let flags = event.modifierFlags.intersection([.command, .control, .option])
                     guard let key = BoardKey.from(keyCode: event.keyCode,
                                                   characters: event.charactersIgnoringModifiers ?? "",
-                                                  hasModifier: !flags.isEmpty)
+                                                  hasModifier: !flags.isEmpty,
+                                                  shift: event.modifierFlags.contains(.shift))
                     else { return event }
                     return MainActor.assumeIsolated { handle(key) } ? nil : event
                 }
@@ -164,7 +170,8 @@ extension BoardKey {
             }
         }
         let other = modifiers.contains(.control) || modifiers.contains(.alternate)
-        return from(keyCode: macKeyCode(for: usage) ?? .max, characters: characters, hasModifier: other)
+        return from(keyCode: macKeyCode(for: usage) ?? .max, characters: characters, hasModifier: other,
+                    shift: modifiers.contains(.shift))
     }
 }
 

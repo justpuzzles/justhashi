@@ -97,6 +97,11 @@ nonisolated enum Theme {
     /// Eligible-corridor glow and related highlights.
     static let bridgeWash = dynamic(light: ThemeRGBA(red: 0.106, green: 0.259, blue: 0.427, alpha: 0.12),
                                     dark: ThemeRGBA(red: 0.478, green: 0.639, blue: 0.812, alpha: 0.18))
+    /// Ochre: bridges drawn inside a trial (1.3), and the trial bar. Never
+    /// an error colour: a guess is not a mistake until it is. Light 4.6:1 on
+    /// the sea; trial bridges are also dashed, so colour is never the only cue.
+    static let trial = dynamic(light: ThemeRGBA(red: 0.620, green: 0.380, blue: 0.060, alpha: 1),
+                               dark: ThemeRGBA(red: 0.902, green: 0.690, blue: 0.345, alpha: 1))
     /// Sea foam: satisfied rings, completion sweeps.
     static let foam = dynamic(light: ThemeRGBA(red: 0.427, green: 0.647, blue: 0.616, alpha: 1),
                               dark: ThemeRGBA(red: 0.529, green: 0.749, blue: 0.702, alpha: 1))
