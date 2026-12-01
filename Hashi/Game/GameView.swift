@@ -1,4 +1,7 @@
 import SwiftUI
+#if !os(tvOS)
+import StoreKit
+#endif
 
 /// Hosts one game: board, chrome (timer, undo), persistence, and the win
 /// moment (connectivity ripple → win card).
@@ -10,6 +13,12 @@ struct GameView: View {
     @Environment(PaywallPresenter.self) private var paywall
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #if !os(tvOS)
+    @Environment(\.requestReview) private var requestReview
+    #endif
+    /// Set by a win that earned the rating request; asked once the win
+    /// card has gone (`ReviewPrompt`).
+    @State private var pendingReview = false
 
     @State private var rippleDistances: [Int: Int]?
     @State private var showWinCard = false
@@ -90,6 +99,16 @@ struct GameView: View {
                         .disabled(!game.canUndo || game.phase != .playing)
                         .accessibilityLabel("Undo")
                         .macHelp("Undo the last bridge (⌘Z)")
+                        if !game.isTrying {
+                            Button {
+                                beginTrial()
+                            } label: {
+                                Image(systemName: "flask")
+                            }
+                            .disabled(game.phase != .playing)
+                            .accessibilityLabel("Try an idea")
+                            .macHelp("Try an idea: draw a guess, then keep it or discard it (⌘T)")
+                        }
                     }
                 }
             }
@@ -100,11 +119,18 @@ struct GameView: View {
         // else has a menu bar to read it.
         .focusedSceneValue(\.boardActions, BoardActions(
             canUndo: game.canUndo && game.phase == .playing, undo: undo,
-            canHint: game.phase == .playing, hint: requestHint))
+            canHint: game.phase == .playing, hint: requestHint,
+            isTrying: game.isTrying, canTry: game.phase == .playing,
+            beginTrial: beginTrial, keepTrial: keepTrial, discardTrial: discardTrial))
         #endif
         #if !os(tvOS)
         .safeAreaInset(edge: .bottom) {
-            if let hint, !toolsAtBottom { hintBanner(hint) }
+            if !toolsAtBottom {
+                VStack(spacing: 8) {
+                    if game.isTrying { trialBar }
+                    if let hint { hintBanner(hint) }
+                }
+            }
         }
         #endif
         // The save must be written as the player works: board change, scene
@@ -144,6 +170,22 @@ struct GameView: View {
                     for _ in 0..<game.puzzle.solution[edge.id] { _ = game.cycleBridge(edge: edge.id) }
                 }
             }
+            // `-HashiTrialScene`: a trial under way, two dashed bridges and a
+            // "no bridge" mark, for the 1.3 screenshot. DEBUG only.
+            if ProcessInfo.processInfo.arguments.contains("-HashiTrialScene"), !game.isTrying {
+                let placed = game.puzzle.edges.filter { game.puzzle.solution[$0.id] > 0 }
+                let open = placed.filter { game.board.bridges[$0.id] == 0 }
+                game.beginTrial()
+                for edge in open.prefix(2) {
+                    for _ in 0..<game.puzzle.solution[edge.id] { _ = game.cycleBridge(edge: edge.id) }
+                }
+                if let empty = game.puzzle.edges.first(where: {
+                    game.puzzle.solution[$0.id] == 0 && game.board.bridges[$0.id] == 0
+                        && !game.board.isBlocked(edge: $0.id, puzzle: game.puzzle)
+                }) {
+                    game.toggleMark(edge: empty.id)
+                }
+            }
             #endif
         }
         .onDisappear {
@@ -164,7 +206,10 @@ struct GameView: View {
         .sheet(isPresented: $showWinCard, onDismiss: {
             if let feature = pendingPaywall {
                 pendingPaywall = nil
+                pendingReview = false   // one sheet at a time; next win asks
                 paywall.present(feature)
+            } else if pendingReview {
+                askForReview()
             }
         }) {
             WinView(game: game, solve: solve ?? SolveResult(counted: true, newBestTime: false),
@@ -206,10 +251,11 @@ struct GameView: View {
                 header.duoRole(.header)
                 playBoard.duoRole(.board)
                 if toolsAtBottom {
-                    Group {
+                    VStack(spacing: 10) {
+                        if game.isTrying { trialBar }
                         if let hint {
                             hintBanner(hint)
-                        } else {
+                        } else if !game.isTrying {
                             BridgeProgressCard(game: game)
                         }
                     }
@@ -239,6 +285,7 @@ struct GameView: View {
             claimsFocus: true,
             onTapIsland: { game.tapIsland($0) },
             onCycleEdge: { cycle($0) },
+            onMarkEdge: { mark($0) },
             onCommand: { keyCommand($0) }
         )
     }
@@ -258,6 +305,14 @@ struct GameView: View {
             .buttonStyle(.hashi)
             .disabled(game.phase != .playing)
             .accessibilityLabel("Hint")
+            if !game.isTrying {
+                Button { beginTrial() } label: {
+                    HashiToolTile(title: "Try", systemImage: "flask")
+                }
+                .buttonStyle(.hashi)
+                .disabled(game.phase != .playing)
+                .accessibilityLabel("Try an idea")
+            }
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
@@ -274,6 +329,7 @@ struct GameView: View {
             claimsFocus: true,
             onTapIsland: { game.tapIsland($0) },
             onCycleEdge: { cycle($0) },
+            onMarkEdge: { mark($0) },
             onCommand: { keyCommand($0) }
         )
         #if os(tvOS)
@@ -317,6 +373,7 @@ struct GameView: View {
             Text("\(boardSize.label) · \(game.difficultyForRecords.label)")
                 .font(.title3)
                 .foregroundStyle(Theme.inkSoft)
+            if game.isTrying { trialBar }
             if let hint {
                 // In the column, not under the board: the board has the
                 // full height on a television.
@@ -356,6 +413,12 @@ struct GameView: View {
                 Label("Undo", systemImage: "arrow.uturn.backward")
             }
             .disabled(!game.canUndo || game.phase != .playing)
+            if !game.isTrying {
+                Button { beginTrial() } label: {
+                    Label("Try an Idea", systemImage: "flask")
+                }
+                .disabled(game.phase != .playing)
+            }
         }
         .disabled(game.selected != nil)
     }
@@ -420,6 +483,58 @@ struct GameView: View {
         return true
     }
 
+    // MARK: - Trial mode and marks (1.3)
+
+    /// The bar shown while a trial is open: what is going on, and the two
+    /// ways out.
+    private var trialBar: some View {
+        TrialBar(onKeep: keepTrial, onDiscard: discardTrial)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+
+    private func beginTrial() {
+        guard FeatureGate.isTrialAvailable(unlocked: entitlements.isUnlocked) else {
+            paywall.present(.trialMode)
+            return
+        }
+        withAnimation(Motion.overlay) { game.beginTrial() }
+        Haptics.selection()
+        BoardSpeech.announce("Trying an idea. New bridges are dashed until you keep or discard them.")
+    }
+
+    private func keepTrial() {
+        withAnimation(Motion.overlay) { game.keepTrial() }
+        persist()
+        BoardSpeech.announce("Kept")
+    }
+
+    private func discardTrial() {
+        withAnimation(Motion.overlay) { game.discardTrial() }
+        Haptics.clear()
+        persist()
+        BoardSpeech.announce("Discarded. The board is back where the idea began.")
+    }
+
+    private func mark(_ edge: Int) {
+        guard game.toggleMark(edge: edge) else {
+            Haptics.error()
+            return
+        }
+        Haptics.selection()
+    }
+
+    private func askForReview() {
+        pendingReview = false
+        #if !os(tvOS)
+        Task {
+            // Let the win sheet finish leaving first.
+            try? await Task.sleep(for: .seconds(1))
+            ReviewPrompt.markAsked()
+            requestReview()
+        }
+        #endif
+    }
+
     private func cycle(_ edge: Int) {
         let hadHint = hint != nil
         let outcome = game.cycleBridge(edge: edge)
@@ -437,8 +552,9 @@ struct GameView: View {
         // chain credits the chain's hardest technique — once per corridor per
         // game (the claim guard stops place/undo/replace farming). A visible
         // hint at any level makes the move aided.
+        // A guess inside a trial is not a deduction, so it earns nothing.
         if outcome == .drewSingle || outcome == .drewDouble,
-           !hadHint, game.claimMasteryCredit(edge: edge) {
+           !hadHint, !game.isTrying, game.claimMasteryCredit(edge: edge) {
             mastery.recordBridge(edge: edge, game: game, unaided: true)
         }
     }
@@ -471,6 +587,9 @@ struct GameView: View {
         let result = progress.recordWin(size: boardSize, difficulty: game.difficultyForRecords,
                                         time: time, daily: game.dailyKey)
         solve = result
+        #if !os(tvOS)
+        if !ReviewPrompt.isSuppressed, ReviewPrompt.recordWin() { pendingReview = true }
+        #endif
         Haptics.win()
         let spoken = "Solved in \(TimeFormatting.spoken(time))" + (result.newBestTime ? ", a new best time." : ".")
         Task {

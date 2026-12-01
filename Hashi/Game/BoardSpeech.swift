@@ -31,6 +31,16 @@ enum BoardSpeech {
         }
     }
 
+    /// The action that marks an empty corridor "no bridge", or lifts the
+    /// mark. Nil while the corridor holds a bridge.
+    static func markActionName(edge: Edge, from island: Island, game: HashiGame) -> String? {
+        guard game.board.bridges[edge.id] == 0 else { return nil }
+        let other = game.puzzle.islands[edge.other(island.id)]
+        let target = "the \(other.clue) \(side(of: other, from: island))"
+        return game.isMarked(edge.id) ? "Remove the mark toward \(target)"
+            : "Mark no bridge to \(target)"
+    }
+
     static func direction(of other: Island, from island: Island) -> Direction {
         if other.position.row == island.position.row {
             return other.position.col > island.position.col ? .right : .left

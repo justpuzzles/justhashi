@@ -26,6 +26,7 @@ struct HashiApp: App {
             UserDefaults.standard.removePersistentDomain(forName: domain)
         }
         #endif
+        ReviewPrompt.registerLaunch()
         let store = ProgressStore()
         _progress = State(initialValue: store)
         _mastery = State(initialValue: MasteryTracker(store: store))

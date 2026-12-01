@@ -44,7 +44,7 @@ struct PaywallView: View {
                 SheetCloseButton()
             }
             Text(context.feature?.pitch
-                 ?? "Every lesson, every drill, the hints that teach, large boards, past dailies and your stats. One purchase, once.")
+                 ?? "Every lesson, every drill, the hints that teach, trial mode, large boards, past dailies and your stats. One purchase, once.")
                 .font(.subheadline)
                 .foregroundStyle(Theme.inkSoft)
         }
