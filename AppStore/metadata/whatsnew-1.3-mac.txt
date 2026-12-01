@@ -1,0 +1,3 @@
+Trial mode. Not sure about a bridge? Choose Game › Try an Idea (⌘T) and draw it: it appears dashed, in its own colour. Follow it until it works or breaks, then keep it (⌘Return) or discard it (⌘Delete), and the board goes back to where you began.
+
+"No bridge here" marks. Hold the mouse down on an empty corridor, or press Shift and an arrow from a picked-up island, to mark it with a cross. Marks are free for everyone.

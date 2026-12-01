@@ -322,3 +322,13 @@ SwiftUI focus (`.focusable()` + `.onKeyPress`) is not an option: Just Kakuro's
 iPad dropped every key with it, and no simulator showed it. Tests:
 `iPadKeyboardTests` (mapping), `KeyboardUITests` (keys and ⌘Z in a running
 app; XCUITest on iOS cannot send Escape or Backspace). Check on a real iPad.
+
+## Trial mode, marks, review prompt (1.3, branch `release-1.3`, 2026-12-02)
+
+- **Trial mode** (`Engine/TrialSession.swift`, generic over the board, Foundation-only: the PuzzleKit candidate). A trial remembers the board and the undo depth when it began. Tentative bridges are *derived* (`bridges != base.bridges`), never flagged, so no move type changed. Keep = forget the session (moves stay, undoable). Discard = restore `base`, truncate the undo stack to `undoDepth`. While a trial is open `canUndo` stops at its start, so undo and discard can never disagree. A trial that solves the board is kept (`checkWin` clears it). The snapshot carries it (optional, so 1.2 saves decode); a trial deeper than its save's undo stack is dropped as corrupt. Paid (`FeatureGate.isTrialAvailable`); Kai can flip that in one line.
+- Guesses earn **no mastery credit** (`GameView.cycle` skips while `isTrying`): a trial move is not a deduction.
+- Trial bridges are **ochre and dashed** (`Theme.trial`, light 4.6:1 on the sea): colour is never the only cue, and ochre is never vermillion, because a guess is not an error.
+- **Marks** ("no bridge here"): `HashiBoardState.marks: Set<Int>` with a custom decoder (`decodeIfPresent`, 1.2 saves have none) and `Move.setMark`. Notation only: nothing reads it for rules, solving or hints. A bridge drawn (or a hint applied) on a marked corridor lifts the mark in the same undo step (`HashiGame.bridgeMove`). Input: a press of ≥0.45 s on a corridor (`BoardView.markPress`, measured in the existing drag gesture, so no second gesture competes), Shift+arrow from a picked-up island (`BoardKey.mark`; Shift was never a modifier for the board), a VoiceOver action per corridor. No marks on Apple TV (every remote button is taken); the rules lesson explains marks everywhere else. Free.
+- Mac: Game › Try an Idea ⌘T, Keep the Idea ⌘Return, Discard the Idea ⌘Delete (`BoardActions` gained flags; still Equatable by flags only).
+- **Review prompt**: `App/ReviewPrompt.swift`, Kakuro 1.3's rules verbatim (5 wins, 3 days, once per version, never tvOS, suppressed for `-uiTest*`/`-Hashi*`). Asked from the win sheet's `onDismiss`, never when that dismissal hands off to the paywall.
+- DEBUG `-HashiTrialScene` (with `-HashiOpen medium -HashiHalfSolved`) opens a trial with two dashed bridges and a mark: the 1.3 store shot `AppStore/screenshots/iphone-65/*-02b-trial.png`.

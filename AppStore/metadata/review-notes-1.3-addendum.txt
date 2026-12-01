@@ -1,0 +1,7 @@
+NEW IN 1.3
+
+Trial mode is part of the one in-app purchase (de.kaikunze.hashi.full, already approved). In a game, the flask button (Apple TV: "Try an Idea" in the column beside the board; Mac: Game › Try an Idea, ⌘T) starts a trial when the purchase is owned. Without it, the same button opens the purchase screen: that is the quickest path to the purchase sheet. Bridges drawn during a trial are dashed in ochre; Keep keeps them, Discard returns the board to where the trial began.
+
+"No bridge here" marks are free: press and hold an empty corridor (Mac: hold the mouse button; keyboards: Shift and an arrow from a picked-up island). Apple TV has no marks.
+
+The app may ask for an App Store rating with the system's review prompt, at most once per version, after the fifth solved puzzle and not in the first three days.
