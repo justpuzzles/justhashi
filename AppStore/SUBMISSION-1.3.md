@@ -49,3 +49,7 @@ simulator: trial (light, dark), marks, the free-tier flask opening the paywall.
    not driven by hand here.
 3. Say "submit Hashi" to send all four drafts.
 4. After release: merge `release-1.3` into main, push to origin.
+
+## Submitted 2026-12-02
+
+All four drafts submitted (WAITING_FOR_REVIEW), release AFTER_APPROVAL. After release: merge release-1.3 into main and push.
